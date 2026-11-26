@@ -61,7 +61,8 @@ One entry per milestone: date, what was done, commit hash. Newest at the bottom.
   the lookup uses the partial unique index), migration `96726efea6cc`, round trip OK.
   `scripts/backfill_minhash.py` filled 825 old articles. Survey of 812 real originals:
   true copies at 0.82–0.99 (AP story on ABC + CBS 0.88, DW republish 0.99), same event
-  written separately 0.64 (left for clustering). 52 tests. Reviewer: no criticals. Known: two workers saving
+  0.64 (left for clustering; corrected 2026-11-25: such 0.6-0.77 pairs are edited wire copy,
+  truly separate articles score about 0.02). 52 tests. Reviewer: no criticals. Known: two workers saving
   near-identical originals at the same moment can both stay originals (no DB rule can
   say "similar"; clustering groups them); BBC video pages extract as shared navigation
   text and match each other (no boilerplate filter yet). Next: phase 1 quiz, then phase 2.
@@ -80,7 +81,7 @@ One entry per milestone: date, what was done, commit hash. Newest at the bottom.
   once: embedder 879 MB, fetch worker 435 MB); Beat every 60 s. PyTorch from the CPU-only
   index in Docker. Live: 1,091 originals embedded in one 97 s run (incl. model download),
   18 duplicates skipped. Lock check: NO KEY UPDATE lets ingest insert a duplicate pointing
-  at a locked row; plain FOR UPDATE blocked it. Real pairs: same event rewritten 0.97
+  at a locked row; plain FOR UPDATE blocked it. Real pairs: same event, edited wire copy 0.97
   (MinHash 0.64), unrelated 0.06, but different events on one topic 0.62, so M8's
   threshold must sit well above that. Reviewer (no criticals) fixes: a failing batch is
   retried one article at a time (else the oldest bad batch blocked everything forever);
@@ -124,4 +125,12 @@ One entry per milestone: date, what was done, commit hash. Newest at the bottom.
   `min_sources` isn't indexed; links must be limited to http/https before the UI renders
   them (0 bad ones stored today). LLM engineering requirements added to CLAUDE.md. Phase 2
   code complete. Next: phase 2 quiz, then phase 3.
-  (commit: pending)
+  (commit f5fec82)
+- 2026-11-27 — **Phase 2 quiz: 5 Partial.** Pattern: names the right tool but not the
+  failure it prevents or the trade-off. Gaps: MinHash catches copying, embeddings can't
+  tell copy from independent reporting; advisory lock because the row doesn't exist yet
+  (and the lock covers only clustering, so embedding still scales); threshold is precision
+  vs recall, and centroid drift can't be fixed by any threshold; OFFSET duplicates/skips
+  under inserts; at 100x, embedding scales out but exact search inside the serial lock
+  becomes the bottleneck. Revise: threshold trade-off and drift (`app/events/cluster.py`,
+  architecture.md design decisions).
