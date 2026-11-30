@@ -134,3 +134,11 @@ One entry per milestone: date, what was done, commit hash. Newest at the bottom.
   under inserts; at 100x, embedding scales out but exact search inside the serial lock
   becomes the bottleneck. Revise: threshold trade-off and drift (`app/events/cluster.py`,
   architecture.md design decisions).
+- 2026-11-30 — **P3 M10a: LLM provider interface + retry.** `app/llm/provider.py`:
+  `LLMProvider` Protocol, `LLMResponse`, error types (`RateLimitError` with `retry_after`,
+  `ProviderTimeout`), `FakeProvider` (scripted answers/errors, records calls) and
+  `complete_with_retry` (exponential backoff capped, `retry_after` as a minimum, no sleep
+  after a provider's last attempt, fallback to the next provider, non-retryable errors
+  raised at once, bad arguments raise `ValueError`). First milestone where the user wrote
+  the core (Protocol, fake, retry loop) against tests written first. 17 tests, 126 total.
+  Next: M10b real provider over httpx (Gemini primary, Groq fallback, to be confirmed).
