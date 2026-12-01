@@ -142,3 +142,13 @@ One entry per milestone: date, what was done, commit hash. Newest at the bottom.
   raised at once, bad arguments raise `ValueError`). First milestone where the user wrote
   the core (Protocol, fake, retry loop) against tests written first. 17 tests, 126 total.
   Next: M10b real provider over httpx (Gemini primary, Groq fallback, to be confirmed).
+- 2026-12-01 — **P3 M10b: real providers.** `GeminiProvider` and `GroqProvider` over `httpx`
+  (no SDK), sharing `post_json` + `raise_for_status` (429 -> `RateLimitError` with
+  `Retry-After`, 5xx/connection errors -> new retryable `ProviderUnavailable`, other 4xx
+  not retried, timeouts -> `ProviderTimeout`, a 200 with no answer -> error). Keys as
+  `SecretStr` in settings; `factory.default_providers()` builds Gemini -> Groq. Live: Gemini
+  3.8-flash answered 503 for most of the day (retry loop backed off 1 s, 2 s, then gave up),
+  2.5-flash is retired; default is now 3.5-flash-lite (~1 s), and forcing 3.8-flash fell
+  back to Groq gpt-oss-120b in 5.4 s. Tests use `httpx.MockTransport` (no network). User
+  typed Gemini and `raise_for_status`; Groq written by Claude to save time (user asked to
+  finish the project first, deep review later). 156 tests. Next: M11 prompts as code.

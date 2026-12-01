@@ -10,6 +10,8 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Protocol, runtime_checkable
 
+import httpx
+
 
 @dataclass(frozen=True)
 class LLMResponse:
@@ -38,7 +40,11 @@ class ProviderTimeout(ProviderError):
     """No answer in time. Worth retrying: the next attempt may be fast."""
 
 
-RETRYABLE = (RateLimitError, ProviderTimeout)
+class ProviderUnavailable(ProviderError):
+    """The vendor is down or unreachable. Worth retrying: the next attempt may succeed."""
+
+
+RETRYABLE = (RateLimitError, ProviderTimeout, ProviderUnavailable)
 
 
 @runtime_checkable  # lets isinstance() work; it checks method NAMES only, not signatures
@@ -113,3 +119,46 @@ def complete_with_retry(
     # The guard above means the loops ran and every attempt failed, so there IS an error.
     assert last_error is not None
     raise last_error  # all providers exhausted
+
+
+def raise_for_status(response: httpx.Response) -> None:
+    """Turn an HTTP error status into our error types; do nothing on success.
+
+    429 -> RateLimitError (with retry_after when the vendor sends one), 5xx ->
+    ProviderUnavailable (both retryable). Any other 4xx -> plain ProviderError: a bad
+    request or API key fails the same way every time, so it isn't retried.
+    """
+    if response.is_success:
+        return
+    detail = f"HTTP {response.status_code}: {response.text[:200]}"  # capped: pages can be huge
+    if response.status_code == 429:  # before the 4xx rule below, which would also match it
+        raise RateLimitError(detail, retry_after=_retry_after_seconds(response))
+    if response.status_code >= 500:  # 500, 502, 503, 504: the vendor's problem, often brief
+        raise ProviderUnavailable(detail)
+    raise ProviderError(detail)
+
+
+def _retry_after_seconds(response: httpx.Response) -> float | None:
+    """Retry-After as seconds, or None. It can also be a date; we don't parse that form."""
+    value = response.headers.get("Retry-After")
+    try:
+        return float(value) if value else None
+    except ValueError:
+        return None
+
+
+def post_json(
+    client: httpx.Client, url: str, headers: dict[str, str], body: dict, timeout: float
+) -> dict:
+    """POST JSON and return the JSON reply, with every failure turned into our error types.
+
+    Shared by all HTTP providers, so each one only has to know its vendor's JSON format.
+    """
+    try:
+        response = client.post(url, headers=headers, json=body, timeout=timeout)
+    except httpx.TimeoutException as e:  # must come first: a timeout IS a TransportError
+        raise ProviderTimeout(str(e)) from e
+    except httpx.TransportError as e:  # DNS failure, connection refused, reset...
+        raise ProviderUnavailable(str(e)) from e
+    raise_for_status(response)
+    return response.json()

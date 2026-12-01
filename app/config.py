@@ -1,3 +1,4 @@
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -23,6 +24,17 @@ class Settings(BaseSettings):
     fetch_lease_seconds: int = 15 * 60
     task_time_limit_seconds: int = 10 * 60
     embed_interval_seconds: int = 60  # how often Beat asks for new articles to be embedded
+
+    # LLM providers. Keys come from .env (never committed). SecretStr hides them in logs and
+    # reprs: printing settings shows '**********'; .get_secret_value() gives the real key.
+    gemini_api_key: SecretStr = SecretStr("")
+    groq_api_key: SecretStr = SecretStr("")
+    # Model names live here, not in code: vendors retire models (gemini-2.5-flash was gone
+    # for new users by Dec 2026), so swapping one is a .env change.
+    # 3.8-flash answered 503 "high demand" all day on 2026-12-01; flash-lite answered in ~1 s.
+    gemini_model: str = "gemini-3.5-flash-lite"
+    groq_model: str = "openai/gpt-oss-120b"
+    llm_timeout_seconds: float = 30.0
 
 
 settings = Settings()

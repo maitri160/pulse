@@ -134,3 +134,10 @@ def test_part3_retry_after_is_a_minimum_not_a_replacement():
 def test_part3_bad_arguments_fail_loudly_instead_of_returning_none(providers, attempts):
     with pytest.raises(ValueError):
         p.complete_with_retry(providers, "sys", "usr", max_attempts=attempts, sleep=lambda s: None)
+
+
+def test_part3_server_overload_is_retried_too():
+    # Seen live on 2026-12-01: Gemini answered 503 UNAVAILABLE "high demand" for minutes.
+    result, waits = run([p.FakeProvider(script=[p.ProviderUnavailable(), ok()])])
+    assert result.text == "hi"
+    assert waits == [1.0]
