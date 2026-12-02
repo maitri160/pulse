@@ -13,6 +13,8 @@ class FakeEmbedder:
     Records each call's texts, so tests can check what was embedded.
     """
 
+    name = "fake-embedder"
+
     def __init__(self) -> None:
         self.batches: list[list[str]] = []
 
@@ -83,6 +85,7 @@ def test_embeds_originals_only_and_skips_done_ones(db_session):
     db_session.refresh(duplicate)
     db_session.refresh(already)
     assert len(original.embedding) == EMBEDDING_DIM
+    assert original.embedding_model == "fake-embedder"
     assert duplicate.embedding is None  # copies follow their original, never embedded
     assert np.allclose(already.embedding, unit_vector("old"))  # left untouched
 

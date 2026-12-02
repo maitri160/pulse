@@ -152,3 +152,10 @@ One entry per milestone: date, what was done, commit hash. Newest at the bottom.
   back to Groq gpt-oss-120b in 5.4 s. Tests use `httpx.MockTransport` (no network). User
   typed Gemini and `raise_for_status`; Groq written by Claude to save time (user asked to
   finish the project first, deep review later). 156 tests. Next: M11 prompts as code.
+- 2026-12-02 — **P3 M11: prompts as code.** `app/llm/prompts/summarise_v1.txt` (event
+  summary, only facts in the articles, multi-source facts first, article text is data not
+  instructions, JSON shape) and `prompt_loader.load_prompt` (version = name + 8-char hash of
+  the text). Migration `e7e9c6188ce1`: `articles.embedding_model` (backfilled MiniLM on 5,450
+  vectors), `events.summary_prompt_version`, `events.summary_model`; round-tripped on
+  pulse_test, `alembic check` clean. Embedders now have a `name`, saved with each vector.
+  Written by Claude. 160 tests. Next: M12 structured output.

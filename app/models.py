@@ -88,6 +88,9 @@ class Article(Base):
     # NULL = not embedded yet. Comes back from the DB as a numpy array, so test it with
     # `is None`, never with `if article.embedding:`.
     embedding: Mapped[list[float] | None] = mapped_column(Vector(EMBEDDING_DIM))
+    # Which model made the vector. Vectors from different models can't be compared, so a
+    # model change means re-embedding; this column says which rows still need it.
+    embedding_model: Mapped[str | None]
     # The event this article is about. NULL = not clustered yet. Duplicates get their
     # original's event, so counting sources per event is one simple query.
     event_id: Mapped[int | None] = mapped_column(ForeignKey("events.id"), index=True)
@@ -107,6 +110,10 @@ class Event(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str]  # the first article's title, until the LLM summary (Week 3)
     summary: Mapped[str | None]  # LLM summary (Week 3)
+    # Which prompt version and model wrote the summary, so a bad summary can be traced
+    # and old ones found and regenerated when the prompt changes.
+    summary_prompt_version: Mapped[str | None]
+    summary_model: Mapped[str | None]
 
     # The average of its original articles' embeddings: the event's "centre of meaning".
     # A new article joins the event whose centroid is closest, if it's close enough.

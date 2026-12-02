@@ -36,10 +36,14 @@ ROW_LOCK = {"skip_locked": True, "key_share": True}
 class Embedder(Protocol):
     """Anything that turns texts into vectors. Tests pass a fake; production uses MiniLM."""
 
+    name: str  # stored with each vector (articles.embedding_model)
+
     def encode(self, texts: list[str]) -> list[list[float]]: ...
 
 
 class MiniLMEmbedder:
+    name = MODEL_NAME
+
     def __init__(self) -> None:
         # Imported here, not at the top: sentence-transformers loads PyTorch (~1 s, ~400 MB).
         # Only the process that actually embeds should pay that, not the API or fetchers.
@@ -97,6 +101,7 @@ def embed_pending(session: Session, embedder: Embedder, max_articles: int = MAX_
         try:
             text = embedding_text(article.title, article.content, article.rss_summary)
             article.embedding = embedder.encode([text])[0]
+            article.embedding_model = embedder.name
             session.commit()  # saves the vector and releases this row's lock
             done += 1
         except Exception:
