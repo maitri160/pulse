@@ -181,3 +181,16 @@ One entry per milestone: date, what was done, commit hash. Newest at the bottom.
   only real ids. Limit: a hijacked model could still write valid but wrong JSON; the
   faithfulness eval is the backstop. Written by Claude. 186 tests. Next: M14 cost log + cache
   + Celery task.
+- 2026-12-03 — **P3 M14: cost log, cache, scheduled summaries.** `llm_calls` table (every
+  attempt: model, tokens, latency, estimated cost, error) filled by `MeteredProvider`
+  (`app/llm/metering.py`, wraps any provider; price table from third-party trackers, unknown
+  model -> NULL). Events got `summary_input_hash`, `summary_attempted_at`,
+  `summarised_source_count/article_count` (migration `efb909623f5e`, backfilled the 5 M12
+  summaries). `summarise_event` now returns ok/failed/cached and skips the call when
+  sha256(prompt version, model chain, article ids) matches the last good summary.
+  `due_events`: 2+ sources, active 2 days, one try per 30 min, and never summarised / failed /
+  new outlet / +50% articles. `run_once` uses `pg_try_advisory_lock(8_000_002)` so runs
+  never overlap; Beat task `summarise_due_events` every 5 min, 10 events per run. Live: 149 of
+  4,123 dev events due; first batch 10/10 ok, avg 11.6 s, 25k tokens in / 2.9k out, $0.0146
+  (~$0.0015 per summary at paid prices; $0 on free tier). Another split story found: Spain
+  election #1408/#1636. Written by Claude. 206 tests. Next: M15 ranking.

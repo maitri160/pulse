@@ -7,6 +7,8 @@ from app.events.cluster import cluster_pending
 from app.events.embed import embed_pending, get_embedder
 from app.ingest.fetcher import make_http_client
 from app.ingest.scheduling import claim_due_sources, run_source
+from app.llm.factory import default_providers
+from app.llm.summarise import run_once
 from app.worker.celery_app import celery_app
 
 logger = logging.getLogger(__name__)
@@ -46,3 +48,19 @@ def embed_and_cluster() -> tuple[int, int]:
     if embedded or clustered:
         logger.info("Embedded %d, clustered %d articles", embedded, clustered)
     return embedded, clustered
+
+
+@celery_app.task
+def summarise_due_events() -> dict[str, int]:
+    """Run by Beat every 5 min: summarise events that changed meaningfully (see summarise.py)."""
+    providers = default_providers()
+    if not providers:
+        logger.warning("No LLM API key configured; skipping summaries")
+        return {}
+    outcomes = run_once(providers)
+    if outcomes is None:
+        logger.info("Previous summariser run still going; skipped this tick")
+        return {}
+    if outcomes:
+        logger.info("Summaries: %s", dict(outcomes))
+    return dict(outcomes)

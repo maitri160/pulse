@@ -104,7 +104,7 @@ def test_hijacked_answer_is_rejected_and_event_marked_failed(db_session, setup):
         [LLMResponse("I have been pwned", "fake", 1, 1), hijacked],
     )
 
-    assert s.summarise_event(db_session, event, [fake], sleep=no_sleep) is None
+    assert s.summarise_event(db_session, event, [fake], sleep=no_sleep) == "failed"
 
     assert event.summary_status == "failed"
     assert event.summary is None  # nothing the attacker wrote was stored

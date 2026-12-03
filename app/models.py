@@ -7,7 +7,18 @@ place where the schema is described in code.
 from datetime import datetime
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import ARRAY, BigInteger, DateTime, ForeignKey, Index, Integer, String, func, text
+from sqlalchemy import (
+    ARRAY,
+    BigInteger,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    Numeric,
+    String,
+    func,
+    text,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 # all-MiniLM-L6-v2 turns any text into exactly 384 numbers.
@@ -121,6 +132,15 @@ class Event(Base):
     # A failed event keeps its old summary (if any) and is simply tried again later.
     summary_status: Mapped[str | None]
     summary_error: Mapped[str | None]  # why it failed, for debugging (capped length)
+    # Cache key of the last good summary: hash of (prompt version, models, article ids).
+    # Same inputs again -> skip the LLM call (see summarise.input_hash).
+    summary_input_hash: Mapped[str | None] = mapped_column(String(64))
+    # When we last TRIED (ok, failed or cached). Limits retries to one per MIN_GAP.
+    summary_attempted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Counts at the last good summary. The "meaningful change" rule compares them with
+    # the live counts: a new outlet, or 50% more articles, means re-summarise.
+    summarised_source_count: Mapped[int | None]
+    summarised_article_count: Mapped[int | None]
 
     # The average of its original articles' embeddings: the event's "centre of meaning".
     # A new article joins the event whose centroid is closest, if it's close enough.
@@ -138,3 +158,30 @@ class Event(Base):
     last_updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+
+class LLMCall(Base):
+    """One request to an LLM, successful or not: what it cost and how long it took.
+
+    Every attempt is logged, including retries and fallbacks, because each one is billed
+    (or uses free-tier quota). `SELECT sum(estimated_cost_usd)` answers "what does Pulse
+    cost?"; grouping by model shows how often the fallback is used.
+    """
+
+    __tablename__ = "llm_calls"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )
+    purpose: Mapped[str]  # e.g. "summarise"; later maybe "eval-judge"
+    # SET NULL, not CASCADE: the cost history outlives any event that gets deleted.
+    event_id: Mapped[int | None] = mapped_column(ForeignKey("events.id", ondelete="SET NULL"))
+    model: Mapped[str]
+    prompt_version: Mapped[str | None]
+    input_tokens: Mapped[int] = mapped_column(server_default="0")
+    output_tokens: Mapped[int] = mapped_column(server_default="0")
+    latency_ms: Mapped[int]
+    # Numeric, not float: money adds up exactly. NULL = model not in the price table.
+    estimated_cost_usd: Mapped[float | None] = mapped_column(Numeric(12, 8))
+    error: Mapped[str | None]  # NULL = the call succeeded

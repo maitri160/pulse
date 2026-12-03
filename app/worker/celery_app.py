@@ -43,5 +43,11 @@ celery_app.conf.update(
             # with the worker's, so this leaves margin if they ever run on different machines.
             "options": {"expires": EMBED_TICK_EXPIRES_SECONDS},
         },
+        "summarise-due-events": {
+            "task": "app.worker.tasks.summarise_due_events",
+            "schedule": float(settings.summarise_interval_seconds),
+            # Same idea: a tick that waited longer than one interval is stale; drop it.
+            "options": {"expires": float(settings.summarise_interval_seconds)},
+        },
     },
 )

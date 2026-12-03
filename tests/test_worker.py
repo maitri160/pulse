@@ -14,9 +14,13 @@ def test_embedding_runs_on_its_own_queue_and_fetching_stays_on_default():
     assert queue_of(tasks.dispatch_due_feeds) == "celery"
 
 
-def test_beat_schedules_both_periodic_tasks():
+def test_beat_schedules_all_periodic_tasks():
     scheduled = {entry["task"] for entry in celery_app.conf.beat_schedule.values()}
-    assert scheduled == {tasks.dispatch_due_feeds.name, tasks.embed_and_cluster.name}
+    assert scheduled == {
+        tasks.dispatch_due_feeds.name,
+        tasks.embed_and_cluster.name,
+        tasks.summarise_due_events.name,
+    }
 
 
 def test_stale_embed_ticks_expire_with_clock_margin():

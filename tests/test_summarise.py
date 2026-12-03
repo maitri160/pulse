@@ -139,7 +139,7 @@ def test_success_writes_summary_and_provenance(db_session, source, event):
 
     summary = s.summarise_event(db_session, event, [fake], sleep=no_sleep)
 
-    assert summary is not None
+    assert summary == "ok"
     assert event.title == "Central bank raises rates"
     assert event.summary == "The central bank raised rates by 0.25 points."
     assert event.key_points == ["First rise in a year", "Inflation above target", "Stocks dipped"]
@@ -155,7 +155,7 @@ def test_invalid_answer_is_retried_once_with_the_error(db_session, source, event
     a1 = add_article(db_session, source, event, 1)
     fake = FakeProvider([bad("not json"), answer([a1.id])])
 
-    assert s.summarise_event(db_session, event, [fake], sleep=no_sleep) is not None
+    assert s.summarise_event(db_session, event, [fake], sleep=no_sleep) == "ok"
 
     assert len(fake.calls) == 2
     retry_user = fake.calls[1][1]
@@ -180,7 +180,7 @@ def test_invalid_twice_marks_failed_and_does_not_raise(db_session, source, event
     event.summary = "older good summary"
     fake = FakeProvider([bad("nope"), bad("still nope")])
 
-    assert s.summarise_event(db_session, event, [fake], sleep=no_sleep) is None
+    assert s.summarise_event(db_session, event, [fake], sleep=no_sleep) == "failed"
 
     assert len(fake.calls) == 2  # exactly one retry, not a loop
     assert event.summary_status == "failed"
@@ -195,7 +195,7 @@ def test_provider_failure_marks_failed_and_does_not_raise(db_session, source, ev
     # Unavailable is retried 3 times inside complete_with_retry, so script enough failures.
     fake = FakeProvider([error] * 3)
 
-    assert s.summarise_event(db_session, event, [fake], sleep=no_sleep) is None
+    assert s.summarise_event(db_session, event, [fake], sleep=no_sleep) == "failed"
 
     assert event.summary_status == "failed"
     assert type(error).__name__ in event.summary_error
@@ -213,6 +213,6 @@ def test_fallback_model_name_is_the_one_stored(db_session, source, event):
 
 def test_event_without_originals_fails_without_calling_the_llm(db_session, event):
     fake = FakeProvider([])
-    assert s.summarise_event(db_session, event, [fake], sleep=no_sleep) is None
+    assert s.summarise_event(db_session, event, [fake], sleep=no_sleep) == "failed"
     assert fake.calls == []
     assert event.summary_status == "failed"

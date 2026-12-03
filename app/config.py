@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     fetch_lease_seconds: int = 15 * 60
     task_time_limit_seconds: int = 10 * 60
     embed_interval_seconds: int = 60  # how often Beat asks for new articles to be embedded
+    summarise_interval_seconds: int = 300  # how often Beat runs the event summariser
 
     # LLM providers. Keys come from .env (never committed). SecretStr hides them in logs and
     # reprs: printing settings shows '**********'; .get_secret_value() gives the real key.
