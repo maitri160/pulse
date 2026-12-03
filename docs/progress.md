@@ -159,3 +159,15 @@ One entry per milestone: date, what was done, commit hash. Newest at the bottom.
   vectors), `events.summary_prompt_version`, `events.summary_model`; round-tripped on
   pulse_test, `alembic check` clean. Embedders now have a `name`, saved with each vector.
   Written by Claude. 160 tests. Next: M12 structured output.
+- 2026-12-03 — **P3 M12: structured output.** `app/llm/summarise.py`: `EventSummary`
+  (Pydantic: title, summary, 1-6 key_points, cited_article_ids; extra keys ignored), cited
+  ids validated against the articles actually sent (validation `context`), newest 8
+  originals per event (duplicates skipped, 1,500 chars each) in `<article id source>` tags.
+  Invalid answer -> one retry with the Pydantic errors appended -> else
+  `summary_status='failed'` + `summary_error`, old summary kept, never raises; provider
+  errors (after retry/fallback) also mark failed. Migration `59a55e3b8a26`: `events.key_points`,
+  `cited_article_ids`, `summary_status`, `summary_error`; API returns `key_points`.
+  `scripts/summarise_top` produced the first 5 real summaries (Gemini 3.5-flash-lite, ~7 s
+  each, all valid first time). Found: events #130 and #236 are the same Nvidia hearing
+  story split in two (clustering drift; measure in the phase 4 eval). Written by Claude
+  (user to review later). 181 tests. Next: M13 prompt-injection test.

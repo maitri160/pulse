@@ -36,6 +36,7 @@ class EventOut(BaseModel):
     id: int
     title: str
     summary: str | None
+    key_points: list[str] | None
     article_count: int
     source_count: int
     first_seen_at: datetime

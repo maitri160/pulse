@@ -7,7 +7,7 @@ place where the schema is described in code.
 from datetime import datetime
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import ARRAY, BigInteger, DateTime, ForeignKey, Index, String, func, text
+from sqlalchemy import ARRAY, BigInteger, DateTime, ForeignKey, Index, Integer, String, func, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 # all-MiniLM-L6-v2 turns any text into exactly 384 numbers.
@@ -114,6 +114,13 @@ class Event(Base):
     # and old ones found and regenerated when the prompt changes.
     summary_prompt_version: Mapped[str | None]
     summary_model: Mapped[str | None]
+    key_points: Mapped[list[str] | None] = mapped_column(ARRAY(String))
+    # Which articles the summary says it used (all checked to belong to this event).
+    cited_article_ids: Mapped[list[int] | None] = mapped_column(ARRAY(Integer))
+    # NULL = never summarised, "ok", or "failed" (bad output twice, or the LLM was down).
+    # A failed event keeps its old summary (if any) and is simply tried again later.
+    summary_status: Mapped[str | None]
+    summary_error: Mapped[str | None]  # why it failed, for debugging (capped length)
 
     # The average of its original articles' embeddings: the event's "centre of meaning".
     # A new article joins the event whose centroid is closest, if it's close enough.
