@@ -31,11 +31,14 @@
       <span>{{ ago(event.last_article_at, now) }}</span>
     </div>
 
-    {# Native <details> opens/closes without JS. On the first open ("toggle once") HTMX
-       loads the article list into the box at the bottom. #}
+    {# Native <details> opens/closes without JS. When it OPENS and the articles aren't loaded
+       yet, HTMX fetches them into the box at the bottom. After a success, data-loaded stops
+       further requests. After a failure (API restarting, network blip) the box says so and
+       the next open tries again. ("toggle once" used to leave it on "Loading..." forever.) #}
     <details hx-get="/ui/events/{{ event.id }}/articles"
-             hx-trigger="toggle once"
-             hx-target="find .articles-box">
+             hx-trigger="toggle[this.open && !this.dataset.loaded]"
+             hx-target="find .articles-box"
+             hx-on::after-request="if (event.detail.successful) { this.dataset.loaded = '1' } else { this.querySelector('.articles-box').textContent = 'Couldn\u2019t load the articles. Close and reopen to try again.' }">
       <summary>{% if event.key_points %}Key points &amp; coverage{% else %}Coverage{% endif %}</summary>
       {% if event.key_points %}
         <div class="panel-label">Key points</div>

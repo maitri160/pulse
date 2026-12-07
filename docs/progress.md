@@ -242,3 +242,11 @@ One entry per milestone: date, what was done, commit hash. Newest at the bottom.
   key points at normal size and colour; coverage as a quiet source | headline grid; cited =
   small red dot explained once in the label (screen readers still get the words). Checked
   with a headless-Chrome screenshot of an opened panel.
+- 2026-12-07 — **Fix: coverage panel stuck on "Loading articles...".** User saw it; the
+  server had answered 200 and a fresh headless-Chrome run loaded fine, so the likely cause
+  was a request made while Claude was restarting the API container. `hx-trigger="toggle
+  once"` then never retried. Now `toggle[this.open && !this.dataset.loaded]` plus
+  `hx-on::after-request`: success sets data-loaded (no more requests), failure shows
+  "Couldn't load... close and reopen" and the next open retries. Verified in headless
+  Chrome through a proxy that fails the first request: fail message, then load, then no
+  third request.
