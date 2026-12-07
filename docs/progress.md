@@ -194,3 +194,17 @@ One entry per milestone: date, what was done, commit hash. Newest at the bottom.
   4,123 dev events due; first batch 10/10 ok, avg 11.6 s, 25k tokens in / 2.9k out, $0.0146
   (~$0.0015 per summary at paid prices; $0 on free tier). Another split story found: Spain
   election #1408/#1636. Written by Claude. 206 tests. Next: M15 ranking.
+- 2026-12-07 — **Fix: worker had no LLM keys.** The summarise task ran every 5 min for 4 days
+  but logged "No LLM API key configured" (Compose passed only DATABASE_URL/REDIS_URL), so
+  only the 10 manual summaries existed. The worker alone now gets `env_file: .env`
+  (optional); keys were never in the image (Dockerfile copies named folders) and a
+  `.dockerignore` now keeps `.env` out of any build. Lesson: a skipped job should be
+  visible, not just a log warning (candidate for `/metrics`). (commit 9790d45)
+- 2026-12-07 — **P3 M15: ranking.** `app/feed/ranking.py`: score = importance x freshness,
+  importance = ln(1+sources) + 0.5 x ln(1+feeds with an article in the last 6 h), freshness
+  halves every 12 h; candidates = events active in the last 48 h, scored in Python. `GET
+  /feed?limit&min_sources` returns the top N with `score` and `recent_sources` (no cursor:
+  the ranking moves). A test caught that counting recent ARTICLES let one feed's live
+  updates beat a 6-newsroom story; velocity now counts distinct feeds. Live: ~5 ms warm over
+  460 candidates; top = Israeli coalition (12 sources, 6 active), Nvidia (18 sources but 1
+  active) 4th. Written by Claude. 219 tests. Next: M16 HTMX UI + Redis cache.
