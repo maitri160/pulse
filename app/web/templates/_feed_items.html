@@ -14,33 +14,35 @@
     </div>
     <h2>{{ event.title }}</h2>
 
+    {# The card shows only what you need to decide whether to read on: headline, a summary
+       cut to a few lines (CSS line-clamp), and one quiet meta line. Key points and the
+       article list wait in the "More" panel; opening it also shows the full summary. #}
     {% if event.summary %}
       <p class="summary">{{ event.summary }}</p>
+    {% elif event.source_count >= 2 %}
+      <p class="pending">Summary on its way.</p>
+    {% endif %}
+
+    <div class="foot">
+      <span>{{ event.source_names[:2] | join(", ") }}{% if event.source_names | length > 2 %} +{{ event.source_names | length - 2 }}{% endif %}</span>
+      <span class="sep">·</span>
+      <span>{{ event.article_count }} article{{ "s" if event.article_count != 1 }}</span>
+      <span class="sep">·</span>
+      <span>{{ ago(event.last_article_at, now) }}</span>
+    </div>
+
+    {# Native <details> opens/closes without JS. On the first open ("toggle once") HTMX
+       loads the article list into the box at the bottom. #}
+    <details hx-get="/ui/events/{{ event.id }}/articles"
+             hx-trigger="toggle once"
+             hx-target="find .articles-box">
+      <summary>{% if event.key_points %}Key points &amp; coverage{% else %}Coverage{% endif %}</summary>
       {% if event.key_points %}
         <ul class="points">
           {% for point in event.key_points %}<li>{{ point }}</li>{% endfor %}
         </ul>
       {% endif %}
-    {% elif event.source_count >= 2 %}
-      <p class="pending">Summary on its way. Headline from the first report.</p>
-    {% endif %}
-
-    <div class="foot">
-      {% for name in event.source_names[:3] %}<span class="chip">{{ name }}</span>{% endfor %}
-      {% if event.source_names | length > 3 %}<span>+{{ event.source_names | length - 3 }} more</span>{% endif %}
-      <span class="sep">·</span>
-      <span>{{ event.article_count }} article{{ "s" if event.article_count != 1 }}</span>
-      <span class="sep">·</span>
-      <span>updated {{ ago(event.last_article_at, now) }}</span>
-    </div>
-
-    {# Native <details> opens/closes without JS. On the first open ("toggle once") HTMX
-       loads the article list into the box below. #}
-    <details hx-get="/ui/events/{{ event.id }}/articles"
-             hx-trigger="toggle once"
-             hx-target="find .articles-box">
-      <summary>Read the coverage ({{ event.article_count }})</summary>
-      <div class="articles-box"><span class="src">Loading…</span></div>
+      <div class="articles-box"><span class="src">Loading articles…</span></div>
     </details>
   </div>
 </li>

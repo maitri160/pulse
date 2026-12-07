@@ -229,3 +229,10 @@ One entry per milestone: date, what was done, commit hash. Newest at the bottom.
   chips, "Read the coverage" panel, "Load more" button that replaces itself, auto-refresh
   only near the top of the page; `minmax(0,1fr)` fixed overflow on narrow screens (checked
   with headless Chrome screenshots at 1280 and 520 px). Written by Claude. 245 tests.
+- 2026-12-07 — **UI declutter.** User feedback: cards looked cluttered (key points repeated
+  the summary). Cards now show headline, summary clamped to 3 lines (4 for the lead, CSS
+  line-clamp), one plain meta line (2 feed names +N, articles, age); key points and the
+  article list moved into one "Key points & coverage" panel, which also un-clamps the
+  summary (`:has(details[open])`). About 6 stories per screen instead of 2. Root cause left
+  for later: the prompt lets key points restate the summary (changing it re-summarises
+  every event, since the prompt hash is part of the cache key).
