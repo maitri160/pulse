@@ -1,0 +1,10 @@
+# Never send these to the Docker build. The Dockerfile only COPYs named folders today, but
+# a future `COPY . .` would otherwise bake the API keys in .env into the image.
+.env
+.env.*
+!.env.example
+.git
+.venv
+__pycache__
+.pytest_cache
+.ruff_cache

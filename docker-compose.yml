@@ -57,6 +57,13 @@ services:
       ["celery", "-A", "app.worker.celery_app", "worker", "--loglevel=info",
        "--concurrency=4", "-Q", "celery"]
     environment: *app-env
+    # The LLM API keys. Only this container calls the LLM (the summarise task runs on the
+    # default queue), so only it gets them. Read at container start, never copied into the
+    # image. `environment` above still wins for DATABASE_URL/REDIS_URL.
+    # Without this the task silently logged "No LLM API key" for 4 days (2026-12-03..07).
+    env_file:
+      - path: .env
+        required: false  # CI and fresh clones have no .env; summaries are then skipped
     depends_on: *app-deps
 
   # Runs only embedding tasks, one at a time, so the ~400 MB model is loaded exactly once.
