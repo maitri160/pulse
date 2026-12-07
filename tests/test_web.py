@@ -145,7 +145,7 @@ def test_feed_fragment_is_just_the_list(client, db_session):
 
 
 def test_empty_feed_message(client):
-    assert "No events in the last 48 hours" in client.get("/").text
+    assert "No events in this view in the last 48 hours" in client.get("/").text
 
 
 def test_articles_fragment_marks_cited_and_blocks_bad_links(client, db_session, source):
@@ -191,3 +191,98 @@ def test_page_works_with_redis_down(db_session):
     finally:
         app.dependency_overrides.clear()
     assert response.status_code == 200 and "Still here" in response.text
+
+
+# ------------------------------------------------------------- categories + load more
+@pytest.fixture
+def feeds(db_session) -> dict[str, Source]:
+    feeds = {
+        name: Source(
+            name=f"{name.title()} Desk", feed_url=f"https://{name}.example/rss", category=name
+        )
+        for name in ("world", "tech", "business")
+    }
+    db_session.add_all(feeds.values())
+    db_session.flush()
+    return feeds
+
+
+def event_with_articles(db_session, title, sources, start, **fields) -> Event:
+    """An event with one article per source in `sources` (each a Source row)."""
+    event = add_event(db_session, title, source_count=len(sources), **fields)
+    for n, source in enumerate(sources, start=start):
+        add_article(db_session, source, event, n)
+    return event
+
+
+def test_event_category_is_its_most_common_feed_category(client, db_session, feeds):
+    w, t = feeds["world"], feeds["tech"]
+    extra_tech = Source(name="Gadget Desk", feed_url="https://g.example/rss", category="tech")
+    db_session.add(extra_tech)
+    db_session.flush()
+    event_with_articles(db_session, "Chip export rules", [t, extra_tech, w], start=1)
+
+    [item] = client.get("/feed").json()["items"]
+
+    assert item["category"] == "tech"  # 2 tech feeds vs 1 world
+    assert item["source_names"] == ["Gadget Desk", "Tech Desk", "World Desk"]
+
+
+def test_category_filter_in_api_and_page(client, db_session, feeds):
+    event_with_articles(db_session, "Election result", [feeds["world"]], start=1)
+    event_with_articles(db_session, "New phone launch", [feeds["tech"]], start=10)
+
+    tech = [e["title"] for e in client.get("/feed?category=tech").json()["items"]]
+    assert tech == ["New phone launch"]
+
+    html = client.get("/?category=world").text
+    assert "Election result" in html and "New phone launch" not in html
+    assert '<a href="/?category=world" aria-current="page">World</a>' in html
+    assert 'hx-get="/ui/feed?category=world"' in html  # refresh keeps the filter
+
+
+def test_unknown_or_unsafe_category_is_rejected(client):
+    assert client.get("/feed?category=science").json() == {"items": [], "next_offset": None}
+    assert client.get("/feed?category=Tech%20OR%201=1").status_code == 422
+    assert client.get("/?category=<b>").status_code == 422
+
+
+def test_each_category_has_its_own_cache_entry(client, db_session, cache):
+    add_event(db_session, "E")
+    client.get("/feed")
+    client.get("/feed?category=tech")
+    assert sorted(cache.data) == [
+        "feed:v2:category=all:min_sources=1",
+        "feed:v2:category=tech:min_sources=1",
+    ]
+
+
+def test_load_more_pages_through_one_snapshot(client, db_session):
+    for n in range(45):
+        add_event(
+            db_session, f"Story {n:02d}", source_count=2, last_article_at=NOW - timedelta(minutes=n)
+        )
+
+    first = client.get("/feed?limit=30").json()
+    second = client.get(f"/feed?limit=30&offset={first['next_offset']}").json()
+
+    assert first["next_offset"] == 30 and second["next_offset"] is None
+    titles = [e["title"] for e in first["items"] + second["items"]]
+    assert titles == [f"Story {n:02d}" for n in range(45)]  # no repeats, none skipped
+
+
+def test_load_more_button_and_ranks_continue(client, db_session):
+    for n in range(35):
+        add_event(
+            db_session, f"Story {n:02d}", source_count=2, last_article_at=NOW - timedelta(minutes=n)
+        )
+
+    page = client.get("/").text
+    assert 'hx-get="/ui/feed?offset=30"' in page
+    assert page.count('class="event') == 30
+
+    more = client.get("/ui/feed?offset=30").text
+    assert more.count('class="event') == 5
+    assert '<div class="rank">31</div>' in more  # numbering carries on from page 1
+    assert "Load more" not in more  # nothing left
+    assert "lead" not in more  # only the very first story is the lead

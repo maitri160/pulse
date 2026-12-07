@@ -1,19 +1,43 @@
 {% extends "base.html" %}
 {% block body %}
-<header>
-  <h1>Pulse<span>.</span></h1>
-  <p>Today's news as events: duplicates removed, related reports grouped, bigger stories summarised by an LLM. Updates every minute.</p>
-</header>
-<main>
+{#
+  hx-boost turns ordinary links into HTMX requests: clicking a tab fetches the new page and
+  swaps the body without a full reload, and the URL (/?category=tech) still updates, so
+  tabs are shareable and the back button works.
+#}
+<div class="top" hx-boost="true">
+  <div class="wrap">
+    <div class="brand">
+      <a class="logo" href="/">Pulse<b>.</b></a>
+      <span class="live"><span class="dot"></span>Live · {{ now.strftime("%H:%M") }} UTC</span>
+    </div>
+    <nav class="tabs" aria-label="Categories">
+      <a href="/" {% if not category %}aria-current="page"{% endif %}>Top stories</a>
+      {% for name in categories %}
+        <a href="/?category={{ name }}" {% if category == name %}aria-current="page"{% endif %}>{{ name | capitalize }}</a>
+      {% endfor %}
+    </nav>
+  </div>
+</div>
+
+<main class="wrap">
+  <p class="intro">
+    Today's news as events: duplicate wire copies removed, related reports grouped,
+    bigger stories summarised by an LLM. Ranked by coverage, momentum and freshness.
+  </p>
   {#
-    Re-fetch the list every 60 s and swap it in. The [...] is an HTMX filter: skip the
-    refresh while any "Sources" panel is open, so the page doesn't jump while you read.
+    Re-fetch the first page every 60 s, but only while you're near the top of the page and
+    no "Sources" panel is open (the [...] is an HTMX filter), so nothing jumps while you read.
   #}
   <ol class="feed" id="feed"
-      hx-get="/ui/feed"
-      hx-trigger="every 60s [!document.querySelector('details[open]')]"
+      hx-get="/ui/feed{% if category %}?category={{ category }}{% endif %}"
+      hx-trigger="every 60s [window.scrollY < 300 && !document.querySelector('details[open]')]"
       hx-swap="innerHTML">
     {% include "_feed_items.html" %}
   </ol>
 </main>
+<footer>
+  Built with FastAPI, PostgreSQL + pgvector, Celery, Redis and HTMX ·
+  <a href="/docs">API</a>
+</footer>
 {% endblock %}

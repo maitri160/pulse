@@ -154,4 +154,4 @@ def test_feed_item_has_summary_fields_and_no_internals(client, db_session):
 
 
 def test_empty_feed(client):
-    assert client.get("/feed").json() == {"items": []}
+    assert client.get("/feed").json() == {"items": [], "next_offset": None}

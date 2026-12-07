@@ -3,9 +3,9 @@
   <li>
     {# safe_url: only http(s) links; rel=noopener stops the new tab controlling this one #}
     <a href="{{ article.url | safe_url }}" target="_blank" rel="noopener noreferrer">{{ article.title }}</a>
-    <span class="src">· {{ article.source }}</span>
-    {% if article.id in cited %}<span class="cited">cited in summary</span>{% endif %}
-    {% if article.duplicate_of_id %}<span class="src">· copy</span>{% endif %}
+    {% if article.id in cited %}<span class="tag cited">cited in summary</span>{% endif %}
+    {% if article.duplicate_of_id %}<span class="tag copy">copy</span>{% endif %}
+    <span class="src">{{ article.source }}</span>
   </li>
   {% endfor %}
 </ul>

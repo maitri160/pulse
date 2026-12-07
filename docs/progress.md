@@ -219,3 +219,13 @@ One entry per milestone: date, what was done, commit hash. Newest at the bottom.
   page 119 ms cold, ~2 ms cached; summariser now running in Docker: 25 events ok, 7 Gemini
   503s retried successfully, $0.034 so far. Written by Claude. 239 tests. Next: phase 3
   quiz, then phase 4.
+- 2026-12-07 — **P3 M16b: categories, load more, redesign.** Ranking query now also returns
+  each event's category (`mode()` of its feeds' categories) and source names. `/feed` and
+  `/` take `?category=` (lowercase letters only: it goes into a Redis key and URL) and
+  `?offset=`; the cache holds one top-150 snapshot per category (`feed:v2:...`), pages are
+  slices of it, `next_offset` says where to continue. UI: sticky header with live dot and
+  category tabs (`hx-boost`, so URLs like `/?category=tech` are shareable), serif headlines
+  (Newsreader) + Inter, coloured category kicker, lead story, Developing badge, source
+  chips, "Read the coverage" panel, "Load more" button that replaces itself, auto-refresh
+  only near the top of the page; `minmax(0,1fr)` fixed overflow on narrow screens (checked
+  with headless Chrome screenshots at 1280 and 520 px). Written by Claude. 245 tests.

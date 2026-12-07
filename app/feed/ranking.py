@@ -23,7 +23,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import Row, func, select
 from sqlalchemy.orm import Session
 
-from app.models import Article, Event
+from app.models import Article, Event, Source
 
 HALF_LIFE_HOURS = 12.0
 VELOCITY_WEIGHT = 0.5  # velocity is a boost, not the main signal
@@ -41,15 +41,22 @@ def score(source_count: int, recent_sources: int, age_hours: float) -> float:
 
 
 def ranked_events(
-    session: Session, columns: list, now: datetime, limit: int, min_sources: int = 1
-) -> list[tuple[Row, int, float]]:
-    """Top `limit` recent events as (row, recent_sources, score), best first.
+    session: Session,
+    columns: list,
+    now: datetime,
+    limit: int,
+    min_sources: int = 1,
+    category: str | None = None,
+) -> list[tuple[Row, float]]:
+    """Top `limit` recent events as (row, score), best first. Besides `columns`, each row
+    has recent_sources, category and source_names.
 
     Scored in Python, not SQL: ~500 candidates is a few milliseconds, and the formula then
     lives in exactly one place. At much larger scale, a Beat task would store the score in
     a column and the feed would read it with an index.
     """
     since = now - VELOCITY_WINDOW
+    candidate_ids = select(Event.id).where(Event.last_article_at >= now - CANDIDATE_WINDOW)
     # Distinct feeds per event with an article in the last 6 h. An article's time is its
     # publish date, but never later than when we fetched it (as in cluster.article_time;
     # least() skips NULLs).
@@ -65,26 +72,44 @@ def ranked_events(
         .group_by(Article.event_id)
         .subquery()
     )
-    rows = session.execute(
-        select(*columns, func.coalesce(recent.c.n, 0).label("recent_sources"))
-        .outerjoin(recent, recent.c.event_id == Event.id)
-        .where(
-            Event.last_article_at >= now - CANDIDATE_WINDOW,
-            Event.source_count >= min_sources,
+    # Per candidate event: its category and the names of the feeds covering it.
+    # An event has no category of its own; it takes the most common category among its
+    # articles' feeds (Postgres mode(); 436 of 467 recent events had only one anyway).
+    info = (
+        select(
+            Article.event_id,
+            func.mode().within_group(Source.category).label("category"),
+            func.array_agg(Source.name.distinct()).label("source_names"),
         )
-    ).all()
+        .join(Source, Source.id == Article.source_id)
+        .where(Article.event_id.in_(candidate_ids))
+        .group_by(Article.event_id)
+        .subquery()
+    )
+    query = (
+        select(
+            *columns,
+            func.coalesce(recent.c.n, 0).label("recent_sources"),
+            info.c.category,
+            info.c.source_names,
+        )
+        .outerjoin(recent, recent.c.event_id == Event.id)
+        .outerjoin(info, info.c.event_id == Event.id)
+        .where(Event.id.in_(candidate_ids), Event.source_count >= min_sources)
+    )
+    if category is not None:
+        query = query.where(info.c.category == category)
     scored = [
         (
             row,
-            row.recent_sources,
             score(
                 row.source_count,
                 row.recent_sources,
                 (now - row.last_article_at).total_seconds() / 3600,
             ),
         )
-        for row in rows
+        for row in session.execute(query).all()
     ]
     # Highest score first; newer id breaks ties so the order is always the same.
-    scored.sort(key=lambda item: (item[2], item[0].id), reverse=True)
+    scored.sort(key=lambda item: (item[1], item[0].id), reverse=True)
     return scored[:limit]

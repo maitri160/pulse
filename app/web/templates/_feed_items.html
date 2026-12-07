@@ -1,37 +1,61 @@
-{# One <li> per event. Jinja escapes every {{ }} by default, so a headline containing
-   <script> is shown as text, never run. #}
+{# List items only (no <ol>), so the page, the auto-refresh and "Load more" can all use it.
+   Jinja escapes every {{ }} by default, so a headline containing <script> is shown as
+   text, never run. #}
 {% for event in items %}
-<li class="event">
-  <h2><span class="rank">{{ loop.index }}</span>{{ event.title }}</h2>
-  <div class="meta">
-    <span>{{ event.source_count }} source{{ "s" if event.source_count != 1 }}</span>
-    <span>{{ event.article_count }} article{{ "s" if event.article_count != 1 }}</span>
-    <span>updated {{ ago(event.last_article_at, now) }}</span>
-    {% if event.recent_sources >= 3 %}
-      <span class="badge">Developing · {{ event.recent_sources }} outlets in 6 h</span>
+{% set rank = offset + loop.index %}
+<li class="event{% if rank == 1 %} lead{% endif %}">
+  <div class="rank">{{ rank }}</div>
+  <div>
+    <div class="kicker">
+      <span class="cat-{{ event.category or 'other' }}">{{ event.category or "news" }}</span>
+      {% if event.recent_sources >= 3 %}
+        <span class="badge"><span class="dot"></span>Developing</span>
+      {% endif %}
+    </div>
+    <h2>{{ event.title }}</h2>
+
+    {% if event.summary %}
+      <p class="summary">{{ event.summary }}</p>
+      {% if event.key_points %}
+        <ul class="points">
+          {% for point in event.key_points %}<li>{{ point }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+    {% elif event.source_count >= 2 %}
+      <p class="pending">Summary on its way. Headline from the first report.</p>
     {% endif %}
+
+    <div class="foot">
+      {% for name in event.source_names[:3] %}<span class="chip">{{ name }}</span>{% endfor %}
+      {% if event.source_names | length > 3 %}<span>+{{ event.source_names | length - 3 }} more</span>{% endif %}
+      <span class="sep">·</span>
+      <span>{{ event.article_count }} article{{ "s" if event.article_count != 1 }}</span>
+      <span class="sep">·</span>
+      <span>updated {{ ago(event.last_article_at, now) }}</span>
+    </div>
+
+    {# Native <details> opens/closes without JS. On the first open ("toggle once") HTMX
+       loads the article list into the box below. #}
+    <details hx-get="/ui/events/{{ event.id }}/articles"
+             hx-trigger="toggle once"
+             hx-target="find .articles-box">
+      <summary>Read the coverage ({{ event.article_count }})</summary>
+      <div class="articles-box"><span class="src">Loading…</span></div>
+    </details>
   </div>
-
-  {% if event.summary %}
-    <p class="summary">{{ event.summary }}</p>
-    {% if event.key_points %}
-      <ul class="points">
-        {% for point in event.key_points %}<li>{{ point }}</li>{% endfor %}
-      </ul>
-    {% endif %}
-  {% elif event.source_count >= 2 %}
-    <p class="pending">Summary on its way. Headline from the first report.</p>
-  {% endif %}
-
-  {# Native <details> opens/closes without JS. On the first open ("toggle once") HTMX
-     loads the article list into the box below. #}
-  <details hx-get="/ui/events/{{ event.id }}/articles"
-           hx-trigger="toggle once"
-           hx-target="find .articles-box">
-    <summary>Sources</summary>
-    <div class="articles-box">Loading…</div>
-  </details>
 </li>
 {% else %}
-<li class="empty">No events in the last 48 hours yet. Feeds are fetched every few minutes.</li>
+  {% if offset == 0 %}
+  <li class="empty">No events in this view in the last 48 hours. Feeds are fetched every few minutes.</li>
+  {% endif %}
 {% endfor %}
+
+{% if next_offset %}
+{# "Load more" replaces itself (outerHTML) with the next items plus a new button. #}
+<li class="more">
+  <button hx-get="/ui/feed?offset={{ next_offset }}{% if category %}&category={{ category }}{% endif %}"
+          hx-target="closest li" hx-swap="outerHTML">
+    Load more stories <span class="htmx-indicator">…</span>
+  </button>
+</li>
+{% endif %}
