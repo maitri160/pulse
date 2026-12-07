@@ -85,9 +85,10 @@
     }
     .event:has(details[open]) .summary { -webkit-line-clamp: unset; color: var(--text); }
     .pending { color: var(--muted); font-size: 13px; font-style: italic; margin: 6px 0; }
-    ul.points { list-style: none; margin: 10px 0 8px; padding: 0; }
-    ul.points li { position: relative; padding-left: 16px; margin: 4px 0; font-size: 14px; color: var(--muted); }
-    ul.points li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 5px; height: 5px;
+    /* Key points: the most useful text in the panel, so normal size and colour. */
+    ul.points { list-style: none; margin: 4px 0 0; padding: 0; }
+    ul.points li { position: relative; padding-left: 18px; margin: 6px 0; font-size: 15px; color: var(--text); }
+    ul.points li::before { content: ""; position: absolute; left: 3px; top: .65em; width: 6px; height: 6px;
                            border-radius: 50%; background: var(--faint); }
     .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 10px;
             font-size: 12px; color: var(--faint); }
@@ -99,21 +100,33 @@
     .event.lead .summary { font-size: 16px; -webkit-line-clamp: 4; color: var(--text); }
     .event.lead .rank { font-size: 26px; padding-top: 24px; color: var(--accent); }
 
-    /* Sources panel (native <details>, filled by HTMX on first open) */
+    /* The "Key points & coverage" panel (native <details>; HTMX fills the coverage on first open) */
     details { margin-top: 6px; }
     details > summary { cursor: pointer; list-style: none; font-size: 13px; font-weight: 500; color: var(--muted); }
     details > summary::-webkit-details-marker { display: none; }
     details > summary::after { content: " ↓"; } details[open] > summary::after { content: " ↑"; }
     details > summary:hover { color: var(--text); }
-    ul.articles { list-style: none; padding: 0; margin: 6px 0 0; font-size: 14px; }
-    ul.articles li { display: flex; gap: 8px; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--line); }
+    .panel-label { display: flex; justify-content: space-between; gap: 8px; margin: 16px 0 2px;
+                   font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+    .panel-label .legend { text-transform: none; letter-spacing: 0; font-weight: 500; }
+
+    /* Coverage: quieter than the key points. Source | headline, so you can scan by outlet. */
+    ul.articles { list-style: none; padding: 0; margin: 4px 0 0; font-size: 13px; }
+    ul.articles li { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px;
+                     padding: 7px 0; border-top: 1px solid var(--line); }
     ul.articles li:first-child { border-top: 0; }
-    ul.articles a { text-decoration: none; flex: 1; }
-    ul.articles a:hover { text-decoration: underline; }
-    .src { color: var(--muted); font-size: 12px; white-space: nowrap; }
-    .tag { font-size: 11px; font-weight: 600; border-radius: 4px; padding: 0 5px; white-space: nowrap; }
-    .tag.cited { color: var(--accent); background: var(--accent-soft); }
-    .tag.copy { color: var(--muted); background: var(--chip); }
+    .src { color: var(--faint); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-top: 1px; }
+    ul.articles a { color: var(--muted); text-decoration: none; }
+    ul.articles a:hover { color: var(--text); text-decoration: underline; }
+    /* "Cited in the summary": a small dot, explained once in the label (not a pill per row) */
+    .cited-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
+                 margin: 0 7px 1px 0; vertical-align: middle; }
+    .cited-dot.off { background: transparent; }
+    .note { color: var(--faint); font-size: 12px; margin-left: 6px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    @media (max-width: 560px) {
+      ul.articles li { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    }
 
     /* Load more + loading indicator */
     li.more { text-align: center; padding: 6px 0 20px; }

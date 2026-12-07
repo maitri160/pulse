@@ -1,11 +1,16 @@
 <ul class="articles">
   {% for article in articles %}
   <li>
-    {# safe_url: only http(s) links; rel=noopener stops the new tab controlling this one #}
-    <a href="{{ article.url | safe_url }}" target="_blank" rel="noopener noreferrer">{{ article.title }}</a>
-    {% if article.id in cited %}<span class="tag cited">cited in summary</span>{% endif %}
-    {% if article.duplicate_of_id %}<span class="tag copy">copy</span>{% endif %}
-    <span class="src">{{ article.source }}</span>
+    <span class="src" title="{{ article.source }}">{{ article.source }}</span>
+    <span>
+      {# A small dot instead of a label on every row; screen readers still get the words. #}
+      {# Every row gets the dot's space (invisible if not cited), so headlines line up. #}
+      <span class="cited-dot{% if article.id not in cited %} off{% endif %}" aria-hidden="true"></span>
+      {%- if article.id in cited %}<span class="sr-only">cited in summary: </span>{% endif %}
+      {# safe_url: only http(s) links; rel=noopener stops the new tab controlling this one #}
+      <a href="{{ article.url | safe_url }}" target="_blank" rel="noopener noreferrer">{{ article.title }}</a>
+      {% if article.duplicate_of_id %}<span class="note">copy</span>{% endif %}
+    </span>
   </li>
   {% endfor %}
 </ul>

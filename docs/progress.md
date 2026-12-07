@@ -236,3 +236,9 @@ One entry per milestone: date, what was done, commit hash. Newest at the bottom.
   summary (`:has(details[open])`). About 6 stories per screen instead of 2. Root cause left
   for later: the prompt lets key points restate the summary (changing it re-summarises
   every event, since the prompt hash is part of the cache key).
+- 2026-12-07 — **Panel hierarchy.** User feedback: key points were small and grey while
+  article titles and red "cited in summary" pills were the loudest things in the panel (8 of
+  9 articles were cited, so the pill said little). Now: "Key points" and "Coverage" labels;
+  key points at normal size and colour; coverage as a quiet source | headline grid; cited =
+  small red dot explained once in the label (screen readers still get the words). Checked
+  with a headless-Chrome screenshot of an opened panel.

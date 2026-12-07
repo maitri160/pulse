@@ -38,10 +38,15 @@
              hx-target="find .articles-box">
       <summary>{% if event.key_points %}Key points &amp; coverage{% else %}Coverage{% endif %}</summary>
       {% if event.key_points %}
+        <div class="panel-label">Key points</div>
         <ul class="points">
           {% for point in event.key_points %}<li>{{ point }}</li>{% endfor %}
         </ul>
       {% endif %}
+      <div class="panel-label">
+        <span>Coverage</span>
+        {% if event.summary %}<span class="legend"><span class="cited-dot"></span>used in the summary</span>{% endif %}
+      </div>
       <div class="articles-box"><span class="src">Loading articles…</span></div>
     </details>
   </div>
