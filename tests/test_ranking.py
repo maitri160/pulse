@@ -10,6 +10,7 @@ from app.api import feed as feed_api
 from app.feed.ranking import CANDIDATE_WINDOW, HALF_LIFE_HOURS, score
 from app.main import app
 from app.models import EMBEDDING_DIM, Article, Event, Source
+from tests.fakes import FakeCache
 
 NOW = datetime(2026, 12, 7, 12, 0, tzinfo=UTC)
 
@@ -49,6 +50,7 @@ def test_future_dates_are_treated_as_now():
 def client(db_session):
     app.dependency_overrides[events_api.get_session] = lambda: db_session
     app.dependency_overrides[feed_api.get_now] = lambda: NOW
+    app.dependency_overrides[feed_api.get_cache] = FakeCache  # fresh, empty cache per request
     yield TestClient(app)
     app.dependency_overrides.clear()
 

@@ -208,3 +208,14 @@ One entry per milestone: date, what was done, commit hash. Newest at the bottom.
   updates beat a 6-newsroom story; velocity now counts distinct feeds. Live: ~5 ms warm over
   460 candidates; top = Israeli coalition (12 sources, 6 active), Nvidia (18 sources but 1
   active) 4th. Written by Claude. 219 tests. Next: M16 HTMX UI + Redis cache.
+- 2026-12-07 — **P3 M16: HTMX UI + Redis cache. Phase 3 code complete.** `app/web/`: Jinja2
+  templates + HTMX 2.0.4 (CDN, pinned). `/` ranked top 30 with title, sources/articles,
+  "updated X ago", "Developing" badge (3+ feeds in 6 h), summary + key points (or "summary on
+  its way"); "Sources" `<details>` loads `/ui/events/{id}/articles` on first open (cited
+  articles marked); `/ui/feed` re-fetched every 60 s unless a panel is open. Safety:
+  autoescape, `safe_url` (http/https only), `rel=noopener`. `app/feed/cache.py`: cache-aside,
+  60 s TTL, shared by page and `/feed`, Redis down -> compute. Jinja2 declared directly (was
+  only a torch dependency; nothing downloaded). `cited_article_ids` added to the API. Live:
+  page 119 ms cold, ~2 ms cached; summariser now running in Docker: 25 events ok, 7 Gemini
+  503s retried successfully, $0.034 so far. Written by Claude. 239 tests. Next: phase 3
+  quiz, then phase 4.

@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import httpx
+import redis
 
 FIXTURES = Path(__file__).parent / "fixtures"
 FEED_URL = "https://news.example.com/rss"
@@ -55,3 +56,23 @@ class FakeWeb:
 
     def client(self) -> httpx.Client:
         return httpx.Client(transport=httpx.MockTransport(self.handler))
+
+
+class FakeCache:
+    """In-memory stand-in for Redis (get/setex only). `fail=True` acts like Redis is down."""
+
+    def __init__(self, fail: bool = False):
+        self.data: dict[str, bytes] = {}
+        self.ttls: dict[str, int] = {}
+        self.fail = fail
+
+    def get(self, key: str) -> bytes | None:
+        if self.fail:
+            raise redis.ConnectionError("redis down")
+        return self.data.get(key)
+
+    def setex(self, key: str, seconds: int, value: str) -> None:
+        if self.fail:
+            raise redis.ConnectionError("redis down")
+        self.data[key] = value.encode()
+        self.ttls[key] = seconds

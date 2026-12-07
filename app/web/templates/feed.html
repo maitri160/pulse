@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block body %}
+<header>
+  <h1>Pulse<span>.</span></h1>
+  <p>Today's news as events: duplicates removed, related reports grouped, bigger stories summarised by an LLM. Updates every minute.</p>
+</header>
+<main>
+  {#
+    Re-fetch the list every 60 s and swap it in. The [...] is an HTMX filter: skip the
+    refresh while any "Sources" panel is open, so the page doesn't jump while you read.
+  #}
+  <ol class="feed" id="feed"
+      hx-get="/ui/feed"
+      hx-trigger="every 60s [!document.querySelector('details[open]')]"
+      hx-swap="innerHTML">
+    {% include "_feed_items.html" %}
+  </ol>
+</main>
+{% endblock %}

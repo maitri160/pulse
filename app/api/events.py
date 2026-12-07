@@ -37,6 +37,7 @@ class EventOut(BaseModel):
     title: str
     summary: str | None
     key_points: list[str] | None
+    cited_article_ids: list[int] | None  # articles the summary says it used
     article_count: int
     source_count: int
     first_seen_at: datetime

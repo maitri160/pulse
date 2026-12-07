@@ -1,0 +1,37 @@
+{# One <li> per event. Jinja escapes every {{ }} by default, so a headline containing
+   <script> is shown as text, never run. #}
+{% for event in items %}
+<li class="event">
+  <h2><span class="rank">{{ loop.index }}</span>{{ event.title }}</h2>
+  <div class="meta">
+    <span>{{ event.source_count }} source{{ "s" if event.source_count != 1 }}</span>
+    <span>{{ event.article_count }} article{{ "s" if event.article_count != 1 }}</span>
+    <span>updated {{ ago(event.last_article_at, now) }}</span>
+    {% if event.recent_sources >= 3 %}
+      <span class="badge">Developing · {{ event.recent_sources }} outlets in 6 h</span>
+    {% endif %}
+  </div>
+
+  {% if event.summary %}
+    <p class="summary">{{ event.summary }}</p>
+    {% if event.key_points %}
+      <ul class="points">
+        {% for point in event.key_points %}<li>{{ point }}</li>{% endfor %}
+      </ul>
+    {% endif %}
+  {% elif event.source_count >= 2 %}
+    <p class="pending">Summary on its way. Headline from the first report.</p>
+  {% endif %}
+
+  {# Native <details> opens/closes without JS. On the first open ("toggle once") HTMX
+     loads the article list into the box below. #}
+  <details hx-get="/ui/events/{{ event.id }}/articles"
+           hx-trigger="toggle once"
+           hx-target="find .articles-box">
+    <summary>Sources</summary>
+    <div class="articles-box">Loading…</div>
+  </details>
+</li>
+{% else %}
+<li class="empty">No events in the last 48 hours yet. Feeds are fetched every few minutes.</li>
+{% endfor %}

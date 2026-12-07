@@ -83,7 +83,8 @@ Milestone log: [docs/progress.md](docs/progress.md). Design decisions:
 [docs/architecture.md](docs/architecture.md#design-decisions).
 
 ## Commands
-- `docker compose up -d --build` — start everything; `curl localhost:8000/health`
+- `docker compose up -d --build` — start everything; `curl localhost:8000/health`;
+  the feed UI is http://localhost:8000/ (JSON: `/feed`, `/events`)
 - `uv run alembic upgrade head` — apply migrations to dev DB
 - `uv run alembic revision --autogenerate -m "..."` — new migration after changing models
 - `uv run pytest` — tests (need `docker compose up -d db redis`; uses separate `pulse_test` DB)

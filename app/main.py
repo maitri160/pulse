@@ -7,10 +7,12 @@ from app.api.events import router as events_router
 from app.api.feed import router as feed_router
 from app.config import settings
 from app.db import engine
+from app.web.routes import router as web_router
 
 app = FastAPI(title="Pulse")
 app.include_router(events_router)
 app.include_router(feed_router)
+app.include_router(web_router)
 
 redis_client = redis.Redis.from_url(settings.redis_url, socket_connect_timeout=2)
 
