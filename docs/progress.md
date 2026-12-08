@@ -250,3 +250,17 @@ One entry per milestone: date, what was done, commit hash. Newest at the bottom.
   "Couldn't load... close and reopen" and the next open retries. Verified in headless
   Chrome through a proxy that fails the first request: fail message, then load, then no
   third request.
+- 2026-12-08 — **Decision: no deploy.** Phase 4 = evals, `/metrics`, README. Free hosting was
+  checked: Railway's free plan is $1/month of usage and Render has no free workers, so free
+  PaaS can't run 6 always-on containers; Oracle Always Free (2 ARM cores, 12 GB) could.
+  The draft prod Compose + Caddy files were deleted, not committed.
+- 2026-12-08 — **P4 M17: clustering eval.** `evals/clustering/sample_pairs.py` draws 150
+  article pairs from the dev DB, 30 per cosine band (0.60-0.70 ... 0.85+), each article used
+  once, with a text snapshot so the eval runs from the CSV alone. Claude drafted the labels
+  (rule in `LABELLING.md`); 47 unsure ones are flagged `needs_review` for the user.
+  `run_eval.py` writes `evals/results.md` (section markers, so later evals share the file).
+  First result (unreviewed labels): live system precision 93%, recall 66%, F1 78%: it
+  splits stories far more often than it merges wrong ones. Pairwise sweep peaks around
+  0.65-0.70, but the sample over-weights near-threshold pairs, so don't lower the threshold
+  from this alone. Some splits sit above 0.80 (#109, #112, #120): two events started for one
+  story and never joined. Written by Claude. 253 tests.

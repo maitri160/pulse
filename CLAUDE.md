@@ -49,8 +49,8 @@ the default `python3` is 3.14, so don't use it). Docker Desktop 29.9 works. Imag
 3. **Feed:** LLM event summaries (regenerate only on meaningful new articles), ranked feed
    (recency + #sources + velocity), HTMX UI, Redis caching.
 4. **Ship:** clustering eval on a small hand-labelled set (precision/recall for README),
-   `/metrics` endpoint, README with architecture diagram + "Design decisions", deploy,
-   resume bullet. Stretch: Locust load test.
+   `/metrics` endpoint, README with architecture diagram + "Design decisions",
+   resume bullet. No deploy (user decision, 2026-12-08): runs locally with Docker Compose. Stretch: Locust load test.
 
 ## LLM engineering requirements (build Week 3 / phase 3 against these)
 Write no LLM summary code that skips these. One milestone per item, each with tests, a
