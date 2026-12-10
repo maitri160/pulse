@@ -279,3 +279,15 @@ One entry per milestone: date, what was done, commit hash. Newest at the bottom.
   since the last article and the last good summary (the alert that would have caught the
   4-day missing-key bug), LLM calls/tokens/cost over 24 h. First live scrape found 64 of
   177 Gemini calls failing in 24 h (hidden by retries + the Groq fallback). 262 tests.
+- 2026-12-10 — **P4 M18: summary faithfulness eval.** `evals/faithfulness/sample_cases.py`
+  snapshots 25 random summarised events + their cited articles (cut to the same 1,500
+  chars the summariser saw) into `cases.jsonl`; `judge.py` asks `openai/gpt-oss-120b`
+  (Groq, a different vendor from Gemini, which wrote 249 of 273 summaries) to split each
+  summary into claims and mark each supported / unsupported / contradicted. Same defences
+  as the summariser: versioned prompt file `judge_faithfulness_v1.txt`, Pydantic-checked
+  JSON, one retry with the error, escaped article text. Result: 208 claims, 98% supported,
+  5 unsupported, 0 contradicted, 20 of 25 summaries fully supported. 37 min and 59 calls
+  (free-tier 429 retries), ~$0.04 at paid prices. `judgments.csv` has empty
+  human_verdict columns for the user's spot-check. Tests use the fake provider.
+- 2026-12-10 — **P4 M21: README** with screenshot, architecture diagram, eval results,
+  design-decision highlights, `/metrics`, run instructions, limitations.
