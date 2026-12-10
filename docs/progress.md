@@ -264,3 +264,9 @@ One entry per milestone: date, what was done, commit hash. Newest at the bottom.
   0.65-0.70, but the sample over-weights near-threshold pairs, so don't lower the threshold
   from this alone. Some splits sit above 0.80 (#109, #112, #120): two events started for one
   story and never joined. Written by Claude. 253 tests.
+- 2026-12-09 — **Clustering labels reviewed.** The user spot-checked a sample and changed 4
+  pairs to "different" with a stricter rule: a reaction, consequence, earlier/later step or
+  separate angle is a different happening. Claude re-applied that rule to the other flagged
+  pairs (20 more changed) and wrote it into `LABELLING.md`. Result: precision 82%, recall
+  72%, F1 77% (16 wrong merges, 28 wrong splits). Under the strict rule the live system's
+  errors are now balanced between merging and splitting, so 0.75 stays.

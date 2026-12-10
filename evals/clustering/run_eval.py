@@ -46,8 +46,9 @@ def build_report(rows: list[dict]) -> str:
         "",
         f"{len(rows)} article pairs from the dev DB, {sum(actual)} labelled same event. "
         f"Pairs were drawn evenly from cosine-similarity bands {BANDS[0][0]:.2f}-1.0, so "
-        "recall means *recall among pairs at least 0.60 similar*. Labels drafted by Claude; "
-        f"{by_user} checked or changed by hand. Rule: see `evals/clustering/LABELLING.md`.",
+        "recall means *recall among pairs at least 0.60 similar*. Labels drafted by Claude, "
+        f"spot-checked by hand ({by_user} changed), then re-applied with the stricter rule. "
+        "Rule: see `evals/clustering/LABELLING.md`.",
         "",
         "### Live system (incremental, centroid threshold 0.75)",
         "",
