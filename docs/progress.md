@@ -270,3 +270,12 @@ One entry per milestone: date, what was done, commit hash. Newest at the bottom.
   pairs (20 more changed) and wrote it into `LABELLING.md`. Result: precision 82%, recall
   72%, F1 77% (16 wrong merges, 28 wrong splits). Under the strict rule the live system's
   errors are now balanced between merging and splitting, so 0.75 stays.
+- 2026-12-09 — **Decision: no GitHub Actions** (user). Tests and evals run locally.
+- 2026-12-09 — **P4 M20: `/metrics`.** Prometheus text format written by hand
+  (`app/metrics.py`, no new dependency); every value is a gauge computed from the DB per
+  scrape, because counters inside one process (worker, embedder, API) can't see the others
+  and reset on restart. Gauges: articles (original/duplicate), backlog per stage (embed,
+  cluster), fetched last hour, events by summary status, feeds healthy/failing, seconds
+  since the last article and the last good summary (the alert that would have caught the
+  4-day missing-key bug), LLM calls/tokens/cost over 24 h. First live scrape found 64 of
+  177 Gemini calls failing in 24 h (hidden by retries + the Groq fallback). 262 tests.
